@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
+import { MagneticButton } from './MagneticButton';
 import { ScrollProgressLine } from './ScrollReveal';
 
 interface TopNavProps {
@@ -78,16 +79,18 @@ export function TopNav({
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
-          <a
-            href="#contact"
-            onClick={(e) => {
-              e.preventDefault();
-              handleLinkClick('contact');
-            }}
-            className="hidden sm:inline-flex h-10 items-center justify-center rounded-md bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-contrast)] whitespace-nowrap shrink-0 transition-colors hover:bg-[var(--accent-hover)]"
-          >
-            Get in touch
-          </a>
+          <MagneticButton strength={0.22} maxOffset={6} cursorLabel="CONTACT" cursorVariant="accent">
+            <a
+              href="#contact"
+              onClick={(e) => {
+                e.preventDefault();
+                handleLinkClick('contact');
+              }}
+              className="hidden sm:inline-flex h-10 items-center justify-center rounded-md bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-contrast)] whitespace-nowrap shrink-0 transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              Get in touch
+            </a>
+          </MagneticButton>
 
           <button
             type="button"

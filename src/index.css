@@ -124,11 +124,36 @@
   animation-play-state: paused;
 }
 
+/* Architectural dot-matrix texture inspired by Next-Gen editorial cards */
+.surface-dot-grid {
+  background-image: radial-gradient(
+    circle,
+    var(--border-strong) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+
+/* Smooth slow orbital spin for the kinetic hero stamp */
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 26s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .animate-marquee {
+  .animate-marquee,
+  .animate-spin-slow {
     animation: none;
   }
   *,

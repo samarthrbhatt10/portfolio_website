@@ -8,9 +8,10 @@ import {
   Maximize2,
   X,
 } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { FLAGSHIP_PROJECTS, type CaseStudyProject } from '../data/portfolioData';
 import { getAdjacentProjects } from '../utils/portfolioFilters';
+import { useCursor } from './CursorContext';
 import { EASE_EXPO } from './ScrollReveal';
 import { TransitOpsSchematic } from './TransitOpsSchematic';
 
@@ -37,6 +38,7 @@ export function CaseStudyView({
   onDiscussProject,
 }: CaseStudyViewProps) {
   const prefersReduced = useReducedMotion();
+  const { setCursor, resetCursor } = useCursor();
   const [activeShotIndex, setActiveShotIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -46,8 +48,9 @@ export function CaseStudyView({
   useEffect(() => {
     setActiveShotIndex(0);
     setLightboxOpen(false);
+    resetCursor();
     window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
-  }, [project.slug, prefersReduced]);
+  }, [project.slug, prefersReduced, resetCursor]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -65,9 +68,10 @@ export function CaseStudyView({
 
   return (
     <motion.article
-      initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+      initial={prefersReduced ? false : { opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: EASE_EXPO }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
+      transition={{ duration: 0.34, ease: EASE_EXPO }}
       className="min-h-screen bg-[var(--bg-base)] pb-24"
     >
       {/* Case Study Sub-Header Bar */}
@@ -88,6 +92,8 @@ export function CaseStudyView({
                 href={project.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onMouseEnter={() => setCursor('LIVE APP', 'accent')}
+                onMouseLeave={resetCursor}
                 className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-contrast)] whitespace-nowrap shrink-0 transition-colors hover:bg-[var(--accent-hover)]"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -107,6 +113,8 @@ export function CaseStudyView({
               href={project.repoUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onMouseEnter={() => setCursor('GITHUB', 'default')}
+              onMouseLeave={resetCursor}
               className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg-base)] px-3.5 text-xs font-medium text-[var(--text-primary)] whitespace-nowrap shrink-0 transition-colors hover:border-[var(--border-strong)]"
             >
               <Github className="h-3.5 w-3.5" aria-hidden="true" />
@@ -184,26 +192,37 @@ export function CaseStudyView({
         <div className="mx-auto max-w-[1200px] px-6">
           {activeShot ? (
             <div>
-              <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]">
-                <img
-                  src={activeShot.src}
-                  alt={`${project.name} — ${activeShot.title}`}
-                  referrerPolicy="no-referrer"
-                  className={`h-full w-full object-cover ${
-                    activeShot.cropDesktopChrome || project.cropDesktopChrome
-                      ? 'scale-[1.13] object-center'
-                      : 'object-top'
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setLightboxOpen(true)}
-                  aria-label={`Inspect ${activeShot.title} in fullscreen`}
-                  className="absolute right-4 bottom-4 inline-flex h-10 items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-base)]/92 px-3.5 text-xs font-medium text-[var(--text-primary)] backdrop-blur-sm transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Inspect full capture</span>
-                </button>
+              <div className="surface-dot-grid rounded-2xl border border-[var(--border)] p-2.5 shadow-[var(--shadow-card)]">
+                <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+                  <AnimatePresence mode="wait">
+                    <motion.img
+                      key={activeShot.src}
+                      src={activeShot.src}
+                      alt={`${project.name} — ${activeShot.title}`}
+                      referrerPolicy="no-referrer"
+                      initial={prefersReduced ? false : { opacity: 0, scale: 1.02 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={prefersReduced ? undefined : { opacity: 0, scale: 0.99 }}
+                      transition={{ duration: 0.26, ease: EASE_EXPO }}
+                      className={`h-full w-full object-cover ${
+                        activeShot.cropDesktopChrome || project.cropDesktopChrome
+                          ? 'scale-[1.22] object-[50%_54%]'
+                          : 'object-top'
+                      }`}
+                    />
+                  </AnimatePresence>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxOpen(true)}
+                    onMouseEnter={() => setCursor('INSPECT FULLSCREEN', 'accent')}
+                    onMouseLeave={resetCursor}
+                    aria-label={`Inspect ${activeShot.title} in fullscreen`}
+                    className="absolute right-4 bottom-4 inline-flex h-10 items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-base)]/92 px-3.5 text-xs font-medium text-[var(--text-primary)] backdrop-blur-sm transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Inspect full capture</span>
+                  </button>
+                </div>
               </div>
 
               <div className="mt-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-baseline">
@@ -436,6 +455,8 @@ export function CaseStudyView({
             <button
               type="button"
               onClick={() => onSelectProject(prev.slug)}
+              onMouseEnter={() => setCursor('PREVIOUS', 'default')}
+              onMouseLeave={resetCursor}
               className="group flex flex-col items-start rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-6 text-left transition-colors hover:border-[var(--accent)]"
             >
               <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)]">
@@ -453,6 +474,8 @@ export function CaseStudyView({
             <button
               type="button"
               onClick={() => onSelectProject(next.slug)}
+              onMouseEnter={() => setCursor('NEXT STUDY', 'accent')}
+              onMouseLeave={resetCursor}
               className="group flex flex-col items-start rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-6 text-left transition-colors hover:border-[var(--accent)] sm:items-end sm:text-right"
             >
               <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)]">
@@ -469,43 +492,53 @@ export function CaseStudyView({
       </div>
 
       {/* Fullscreen Lightbox Viewer */}
-      {lightboxOpen && activeShot && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Fullscreen view: ${activeShot.title}`}
-          onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-8"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-white/15 bg-[#0b0e11]"
+      <AnimatePresence>
+        {lightboxOpen && activeShot && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Fullscreen view: ${activeShot.title}`}
+            initial={prefersReduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={prefersReduced ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setLightboxOpen(false)}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-8"
           >
-            <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-3">
-              <div>
-                <p className="text-sm font-semibold text-white">{activeShot.title}</p>
-                <p className="text-xs text-slate-300">{activeShot.caption}</p>
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.25, ease: EASE_EXPO }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-white/15 bg-[#0b0e11]"
+            >
+              <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-white">{activeShot.title}</p>
+                  <p className="text-xs text-slate-300">{activeShot.caption}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(false)}
+                  aria-label="Close fullscreen viewer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/15 text-white transition-colors hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setLightboxOpen(false)}
-                aria-label="Close fullscreen viewer"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/15 text-white transition-colors hover:bg-white/10"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="overflow-auto p-4">
-              <img
-                src={activeShot.src}
-                alt={activeShot.title}
-                referrerPolicy="no-referrer"
-                className="mx-auto max-h-[76vh] w-auto object-contain"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+              <div className="overflow-auto p-4">
+                <img
+                  src={activeShot.src}
+                  alt={activeShot.title}
+                  referrerPolicy="no-referrer"
+                  className="mx-auto max-h-[76vh] w-auto object-contain"
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.article>
   );
 }
