@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Psychological Color Architecture: "Mineral Alabaster & Sovereign Verdigris"
+ * - Dark mode (default): Obsidian mineral slate (#0B0E11) with Luminous Verdigris (#2CB5A0)
+ *   and restrained Burnished Ochre (#D9A05B) strictly for distinction/studio notes.
+ * - Light mode: Cool porcelain alabaster (#F7F8F7) with Imperial Pine Teal (#0D7A6B)
+ *   and Deep Burnished Amber (#9A631E) — all pairings verified >= 4.5:1 WCAG AA contrast.
+ */
+
+:root {
+  --bg-base: #f7f8f7;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #eef2f0;
+  --border: #dde3e0;
+  --border-strong: #bcc7c2;
+  --text-primary: #0f171a;
+  --text-secondary: #435259;
+  --text-muted: #5a6a72;
+  --accent: #0d7a6b;
+  --accent-hover: #096256;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(13, 122, 107, 0.1);
+  --accent-warm: #9a631e;
+  --accent-warm-soft: rgba(154, 99, 30, 0.1);
+  --motif-glass-bg: rgba(255, 255, 255, 0.78);
+  --motif-glass-border: rgba(13, 122, 107, 0.18);
+  --hero-glow: rgba(13, 122, 107, 0.08);
+  --shadow-card: 0 1px 2px rgba(15, 23, 26, 0.04), 0 8px 24px -12px rgba(15, 23, 26, 0.08);
+  --shadow-elevated: 0 18px 48px -20px rgba(15, 23, 26, 0.16);
+}
+
+.dark {
+  --bg-base: #0b0e11;
+  --bg-surface: #12171c;
+  --bg-surface-2: #181f26;
+  --border: #232c35;
+  --border-strong: #35424f;
+  --text-primary: #f2f5f7;
+  --text-secondary: #a1aeb9;
+  --text-muted: #788794;
+  --accent: #2cb5a0;
+  --accent-hover: #3ecbb5;
+  --accent-contrast: #061412;
+  --accent-soft: rgba(44, 181, 160, 0.12);
+  --accent-warm: #d9a05b;
+  --accent-warm-soft: rgba(217, 160, 91, 0.12);
+  --motif-glass-bg: rgba(18, 23, 28, 0.72);
+  --motif-glass-border: rgba(44, 181, 160, 0.22);
+  --hero-glow: rgba(44, 181, 160, 0.11);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -16px rgba(0, 0, 0, 0.55);
+  --shadow-elevated: 0 24px 64px -20px rgba(0, 0, 0, 0.72);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: "Fraunces", Georgia, serif;
+    font-variation-settings: "SOFT" 40, "WONK" 0;
+  }
+
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Optical compensation in dark mode for crisp legibility */
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.motif-glass {
+  background: var(--motif-glass-bg);
+  border: 1px solid var(--motif-glass-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* Smooth editorial marquee strip */
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 38s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Print layout for the 1-page interactive Resume sheet */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f171a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-sheet {
+    position: static !important;
+    box-shadow: none !important;
+    border: none !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+}
