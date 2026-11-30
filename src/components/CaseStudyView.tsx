@@ -476,7 +476,9 @@ export function CaseStudyView({
               onClick={() => onSelectProject(next.slug)}
               onMouseEnter={() => setCursor('NEXT STUDY', 'accent')}
               onMouseLeave={resetCursor}
-              className="group flex flex-col items-start rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-6 text-left transition-colors hover:border-[var(--accent)] sm:items-end sm:text-right"
+              className={`group flex flex-col items-start rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-6 text-left transition-colors hover:border-[var(--accent)] sm:items-end sm:text-right ${
+                !prev ? 'sm:col-start-2' : ''
+              }`}
             >
               <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)]">
                 <span>Next case study</span>

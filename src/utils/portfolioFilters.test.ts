@@ -25,11 +25,21 @@ test('filters projects accurately by category', () => {
   );
 });
 
-test('cycles prev and next case studies cleanly across boundaries', () => {
+test('returns linear prev and next case studies without wrapping at boundaries', () => {
   const first = getAdjacentProjects(sample, 'pulse');
   assert.equal(first.currentIndex, 0);
-  assert.equal(first.prev?.slug, 'transitops-fleet');
+  assert.equal(first.prev, null);
   assert.equal(first.next?.slug, 'chainguard-ai');
+
+  const middle = getAdjacentProjects(sample, 'chainguard-ai');
+  assert.equal(middle.currentIndex, 1);
+  assert.equal(middle.prev?.slug, 'pulse');
+  assert.equal(middle.next?.slug, 'transitops-fleet');
+
+  const last = getAdjacentProjects(sample, 'transitops-fleet');
+  assert.equal(last.currentIndex, 2);
+  assert.equal(last.prev?.slug, 'chainguard-ai');
+  assert.equal(last.next, null);
 
   const missing = getAdjacentProjects(sample, 'unknown');
   assert.equal(missing.currentIndex, -1);

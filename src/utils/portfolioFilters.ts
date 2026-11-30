@@ -23,11 +23,9 @@ export function getAdjacentProjects<T extends { slug: string }>(
   if (index === -1 || projects.length === 0) {
     return { prev: null, next: null, currentIndex: -1 };
   }
-  const prevIndex = (index - 1 + projects.length) % projects.length;
-  const nextIndex = (index + 1) % projects.length;
   return {
-    prev: projects.length > 1 ? projects[prevIndex] : null,
-    next: projects.length > 1 ? projects[nextIndex] : null,
+    prev: index > 0 ? projects[index - 1] : null,
+    next: index < projects.length - 1 ? projects[index + 1] : null,
     currentIndex: index,
   };
 }
