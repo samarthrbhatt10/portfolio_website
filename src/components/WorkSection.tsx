@@ -563,7 +563,7 @@ export function WorkSection({ onOpenCaseStudy, onRequestDemo }: WorkSectionProps
                     )}
                   </AnimatePresence>
 
-                  <div className="mt-5 border-t border-[var(--border)] pt-4">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
                     <button
                       type="button"
                       aria-expanded={isExpanded}
@@ -579,6 +579,22 @@ export function WorkSection({ onOpenCaseStudy, onRequestDemo }: WorkSectionProps
                         <ChevronDown className="h-4 w-4" aria-hidden="true" />
                       )}
                     </button>
+
+                    {build.repoUrl && (
+                      <a
+                        href={build.repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`View ${build.name} repository on GitHub`}
+                        onMouseEnter={() => setCursor('GITHUB', 'default')}
+                        onMouseLeave={resetCursor}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] whitespace-nowrap shrink-0 transition-colors hover:text-[var(--accent)]"
+                      >
+                        <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>GitHub</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
                   </div>
                 </div>
               );

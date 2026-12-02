@@ -1,10 +1,10 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
+import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import express from 'express';
 import nodemailer from 'nodemailer';
-import { createServer as createViteServer } from 'vite';
 import {
   escapeHtml,
   INQUIRY_TYPES,
@@ -13,7 +13,11 @@ import {
 } from './src/utils/contactValidation.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
-const IS_PROD = process.env.NODE_ENV === 'production';
+const DIST_DIR = path.resolve(process.cwd(), 'dist');
+const HAS_BUILT_DIST = fsSync.existsSync(path.join(DIST_DIR, 'index.html'));
+const IS_DEV =
+  process.env.NODE_ENV === 'development' ||
+  (!HAS_BUILT_DIST && process.env.NODE_ENV !== 'production');
 const CONTACT_TO_EMAIL = (process.env.CONTACT_TO_EMAIL || 'samarthrbhatt10@gmail.com').trim();
 
 // Sliding-window rate limiter (5 inquiries per 15 minutes per IP)
@@ -175,6 +179,7 @@ async function startServer() {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
+      mode: IS_DEV ? 'development' : 'production',
       mailConfigured: Boolean(
         process.env.RESEND_API_KEY?.trim() ||
           (process.env.SMTP_HOST?.trim() &&
@@ -245,23 +250,31 @@ async function startServer() {
     });
   });
 
-  if (!IS_PROD) {
+  if (IS_DEV) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    app.use(express.static(DIST_DIR, { maxAge: '1h' }));
+    app.use((req, res, next) => {
+      if (req.method === 'GET' && !req.path.startsWith('/api/')) {
+        return res.sendFile(path.join(DIST_DIR, 'index.html'));
+      }
+      return next();
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Portfolio server running on http://0.0.0.0:${PORT}`);
+    console.log(
+      `Portfolio server running on http://0.0.0.0:${PORT} (${IS_DEV ? 'development' : 'production'})`,
+    );
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('Failed to start portfolio server:', err);
+  process.exit(1);
+});
