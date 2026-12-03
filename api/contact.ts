@@ -5,7 +5,7 @@ import {
   INQUIRY_TYPES,
   validateContactInput,
   type InquiryType,
-} from '../src/utils/contactValidation';
+} from '../src/utils/contactValidation.js';
 
 interface VercelRequestLike {
   method?: string;
@@ -83,7 +83,7 @@ async function deliverEmail(record: {
   company: string;
   inquiryType: InquiryType;
   message: string;
-}): Promise<'resend' | 'smtp' | 'inbox_store'> {
+}): Promise<'resend' | 'smtp'> {
   const { subject, text, html } = buildEmailBodies(record);
 
   const resendKey = process.env.RESEND_API_KEY?.trim();
@@ -135,7 +135,7 @@ async function deliverEmail(record: {
     return 'smtp';
   }
 
-  return 'inbox_store';
+  throw new Error('Contact email delivery is not configured');
 }
 
 export default async function handler(req: VercelRequestLike, res: VercelResponseLike) {
@@ -189,7 +189,7 @@ export default async function handler(req: VercelRequestLike, res: VercelRespons
   const referenceId = `INQ-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const receivedAt = new Date().toISOString();
 
-  let deliveryChannel: 'resend' | 'smtp' | 'inbox_store' = 'inbox_store';
+  let deliveryChannel: 'resend' | 'smtp';
   try {
     deliveryChannel = await deliverEmail({
       id: referenceId,
@@ -197,7 +197,10 @@ export default async function handler(req: VercelRequestLike, res: VercelRespons
     });
   } catch (err) {
     console.error('Vercel contact transport error:', err instanceof Error ? err.message : err);
-    deliveryChannel = 'inbox_store';
+    return res.status(503).json({
+      ok: false,
+      error: 'Contact email is not configured or is temporarily unavailable. Please email directly instead.',
+    });
   }
 
   return res.status(200).json({
