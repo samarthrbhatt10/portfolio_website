@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createServer } from 'node:http';
 import express from 'express';
 import nodemailer from 'nodemailer';
 import {
@@ -175,6 +176,7 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '32kb' }));
+  const httpServer = createServer(app);
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -253,7 +255,11 @@ async function startServer() {
   if (IS_DEV) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true, allowedHosts: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -267,7 +273,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(
       `Portfolio server running on http://0.0.0.0:${PORT} (${IS_DEV ? 'development' : 'production'})`,
     );
