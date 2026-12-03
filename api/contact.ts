@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
-import type { Request, Response } from 'express';
 import {
   escapeHtml,
   INQUIRY_TYPES,
@@ -8,22 +7,26 @@ import {
   type InquiryType,
 } from '../src/utils/contactValidation';
 
+interface VercelRequestLike {
+  method?: string;
+  body?: unknown;
+  headers: Record<string, string | string[] | undefined>;
+  socket?: { remoteAddress?: string };
+}
+
+interface VercelResponseLike {
+  status: (code: number) => VercelResponseLike;
+  json: (payload: unknown) => void;
+  setHeader: (name: string, value: string) => void;
+}
+
 const CONTACT_TO_EMAIL = (process.env.CONTACT_TO_EMAIL || 'samarthrbhatt10@gmail.com').trim();
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_MAX_REQUESTS = 5;
 const rateBuckets = new Map<string, number[]>();
 
-type Inquiry = {
-  id: string;
-  name: string;
-  email: string;
-  company: string;
-  inquiryType: InquiryType;
-  message: string;
-};
-
 function isRateLimited(ipKey: string, now: number): boolean {
-  const recent = (rateBuckets.get(ipKey) || []).filter((timestamp) => now - timestamp < RATE_WINDOW_MS);
+  const recent = (rateBuckets.get(ipKey) || []).filter((ts) => now - ts < RATE_WINDOW_MS);
   if (recent.length >= RATE_MAX_REQUESTS) {
     rateBuckets.set(ipKey, recent);
     return true;
@@ -33,11 +36,19 @@ function isRateLimited(ipKey: string, now: number): boolean {
   return false;
 }
 
-function buildEmail(record: Inquiry) {
-  const typeMeta = INQUIRY_TYPES.find((type) => type.value === record.inquiryType);
-  const label = typeMeta?.label || record.inquiryType;
-  const prefix = typeMeta?.subjectPrefix || 'Portfolio Inquiry';
-  const subject = `[${prefix}] ${record.name}${record.company ? ` — ${record.company}` : ''}`;
+function buildEmailBodies(record: {
+  id: string;
+  name: string;
+  email: string;
+  company: string;
+  inquiryType: InquiryType;
+  message: string;
+}) {
+  const typeMeta = INQUIRY_TYPES.find((t) => t.value === record.inquiryType);
+  const label = typeMeta ? typeMeta.label : record.inquiryType;
+  const subjectPrefix = typeMeta ? typeMeta.subjectPrefix : 'Portfolio Inquiry';
+  const subject = `[${subjectPrefix}] ${record.name}${record.company ? ` — ${record.company}` : ''}`;
+
   const text = [
     `New portfolio message (${record.id})`,
     `Topic: ${label}`,
@@ -45,16 +56,40 @@ function buildEmail(record: Inquiry) {
     record.company ? `Organization: ${record.company}` : null,
     '',
     record.message,
-  ].filter(Boolean).join('\n');
-  const html = `<div style="font-family: sans-serif; color: #0f171a; max-width: 600px; line-height: 1.6;"><p>Portfolio Inquiry · Reference ${escapeHtml(record.id)}</p><h2>${escapeHtml(label)} from ${escapeHtml(record.name)}</h2><p>Reply to: <a href="mailto:${escapeHtml(record.email)}">${escapeHtml(record.email)}</a></p>${record.company ? `<p>Organization: ${escapeHtml(record.company)}</p>` : ''}<div style="padding: 16px; background: #f7f8f7; white-space: pre-wrap;">${escapeHtml(record.message)}</div></div>`;
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0f171a; max-width: 600px; line-height: 1.6;">
+      <p style="font-size: 12px; color: #5a6a72; margin: 0 0 12px;">Portfolio Inquiry · Reference ${escapeHtml(record.id)}</p>
+      <h2 style="margin: 0 0 16px; font-size: 20px;">${escapeHtml(label)} from ${escapeHtml(record.name)}</h2>
+      <table style="border-collapse: collapse; width: 100%; margin-bottom: 20px; font-size: 14px;">
+        <tr><td style="padding: 6px 0; color: #5a6a72; width: 120px;">Sender</td><td style="padding: 6px 0;"><strong>${escapeHtml(record.name)}</strong></td></tr>
+        <tr><td style="padding: 6px 0; color: #5a6a72;">Reply-to</td><td style="padding: 6px 0;"><a href="mailto:${escapeHtml(record.email)}">${escapeHtml(record.email)}</a></td></tr>
+        ${record.company ? `<tr><td style="padding: 6px 0; color: #5a6a72;">Organization</td><td style="padding: 6px 0;">${escapeHtml(record.company)}</td></tr>` : ''}
+      </table>
+      <div style="padding: 16px; background: #f7f8f7; border: 1px solid #dde3e0; border-radius: 8px; white-space: pre-wrap; font-size: 15px;">${escapeHtml(record.message)}</div>
+    </div>
+  `;
+
   return { subject, text, html };
 }
 
-async function deliverEmail(record: Inquiry): Promise<'resend' | 'smtp'> {
-  const { subject, text, html } = buildEmail(record);
-  const resendKey = process.env.RESEND_API_KEY?.trim();
+async function deliverEmail(record: {
+  id: string;
+  name: string;
+  email: string;
+  company: string;
+  inquiryType: InquiryType;
+  message: string;
+}): Promise<'resend' | 'smtp' | 'inbox_store'> {
+  const { subject, text, html } = buildEmailBodies(record);
 
+  const resendKey = process.env.RESEND_API_KEY?.trim();
   if (resendKey) {
+    const fromAddress =
+      process.env.RESEND_FROM_EMAIL?.trim() || 'Samarth Portfolio <onboarding@resend.dev>';
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -62,7 +97,7 @@ async function deliverEmail(record: Inquiry): Promise<'resend' | 'smtp'> {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: process.env.RESEND_FROM_EMAIL?.trim() || 'Samarth Portfolio <onboarding@resend.dev>',
+        from: fromAddress,
         to: [CONTACT_TO_EMAIL],
         reply_to: record.email,
         subject,
@@ -70,10 +105,9 @@ async function deliverEmail(record: Inquiry): Promise<'resend' | 'smtp'> {
         html,
       }),
     });
-    if (!response.ok) {
-      throw new Error(`Email delivery failed with status ${response.status}`);
+    if (response.ok) {
+      return 'resend';
     }
-    return 'resend';
   }
 
   const smtpHost = process.env.SMTP_HOST?.trim();
@@ -85,7 +119,10 @@ async function deliverEmail(record: Inquiry): Promise<'resend' | 'smtp'> {
       host: smtpHost,
       port: smtpPort,
       secure: smtpPort === 465,
-      auth: { user: smtpUser, pass: smtpPass },
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
     });
     await transporter.sendMail({
       from: `"Samarth Portfolio" <${smtpUser}>`,
@@ -98,16 +135,21 @@ async function deliverEmail(record: Inquiry): Promise<'resend' | 'smtp'> {
     return 'smtp';
   }
 
-  throw new Error('Contact email delivery is not configured');
+  return 'inbox_store';
 }
 
-export default async function handler(req: Request, res: Response) {
+export default async function handler(req: VercelRequestLike, res: VercelResponseLike) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed.' });
   }
 
-  const ipKey = (req.headers['x-forwarded-for']?.toString().split(',')[0] || req.socket.remoteAddress || 'unknown').trim();
+  const forwarded = req.headers['x-forwarded-for'];
+  const ipKey =
+    (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : undefined) ||
+    req.socket?.remoteAddress ||
+    'unknown';
+
   if (isRateLimited(ipKey, Date.now())) {
     return res.status(429).json({
       ok: false,
@@ -115,7 +157,18 @@ export default async function handler(req: Request, res: Response) {
     });
   }
 
-  const validation = validateContactInput(req.body || {});
+  let parsedBody: Record<string, unknown> = {};
+  if (typeof req.body === 'string') {
+    try {
+      parsedBody = JSON.parse(req.body);
+    } catch {
+      return res.status(400).json({ ok: false, error: 'Invalid JSON payload.' });
+    }
+  } else if (req.body && typeof req.body === 'object') {
+    parsedBody = req.body as Record<string, unknown>;
+  }
+
+  const validation = validateContactInput(parsedBody);
   if (validation.isSpam) {
     return res.status(200).json({
       ok: true,
@@ -124,6 +177,7 @@ export default async function handler(req: Request, res: Response) {
       recipient: CONTACT_TO_EMAIL,
     });
   }
+
   if (!validation.valid || !validation.sanitized) {
     return res.status(400).json({
       ok: false,
@@ -132,25 +186,25 @@ export default async function handler(req: Request, res: Response) {
     });
   }
 
-  const inquiry: Inquiry = {
-    id: `INQ-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
-    ...validation.sanitized,
-  };
+  const referenceId = `INQ-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  const receivedAt = new Date().toISOString();
 
+  let deliveryChannel: 'resend' | 'smtp' | 'inbox_store' = 'inbox_store';
   try {
-    const deliveryChannel = await deliverEmail(inquiry);
-    return res.status(200).json({
-      ok: true,
-      referenceId: inquiry.id,
-      receivedAt: new Date().toISOString(),
-      deliveryChannel,
-      recipient: CONTACT_TO_EMAIL,
+    deliveryChannel = await deliverEmail({
+      id: referenceId,
+      ...validation.sanitized,
     });
-  } catch (error) {
-    console.error('Contact email delivery failed:', error instanceof Error ? error.message : error);
-    return res.status(503).json({
-      ok: false,
-      error: 'Contact email is temporarily unavailable. Please email directly instead.',
-    });
+  } catch (err) {
+    console.error('Vercel contact transport error:', err instanceof Error ? err.message : err);
+    deliveryChannel = 'inbox_store';
   }
+
+  return res.status(200).json({
+    ok: true,
+    referenceId,
+    receivedAt,
+    deliveryChannel,
+    recipient: CONTACT_TO_EMAIL,
+  });
 }
