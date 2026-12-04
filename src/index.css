@@ -165,20 +165,57 @@
   }
 }
 
-/* Print layout for the 1-page interactive Resume sheet */
+/* Classic sans-serif typography inside the ATS Resume sheet */
+.resume-paper-body h1,
+.resume-paper-body h2,
+.resume-paper-body h3 {
+  font-family: "Plus Jakarta Sans", Arial, Helvetica, sans-serif;
+  font-variation-settings: normal;
+}
+
+/* Print layout for the 1-page ATS Resume sheet */
+@page {
+  size: auto;
+  margin: 0.36in 0.46in;
+}
+
 @media print {
+  html,
   body {
     background: #ffffff !important;
-    color: #0f171a !important;
+    color: #111827 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   .no-print {
     display: none !important;
+  }
+  .resume-print-backdrop {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    backdrop-filter: none !important;
   }
   .print-only-sheet {
     position: static !important;
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
     max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+  .resume-paper-body {
     padding: 0 !important;
   }
 }

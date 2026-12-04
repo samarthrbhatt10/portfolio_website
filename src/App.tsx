@@ -133,7 +133,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <CursorProvider>
-        <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)]">
+        <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] print:min-h-0 print:bg-white">
           {/* Once-per-session editorial intro curtain */}
           <IntroCurtain />
 
@@ -163,7 +163,7 @@ export default function App() {
 
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[var(--accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--accent-contrast)]"
+            className="no-print sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[var(--accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--accent-contrast)]"
           >
             Skip to main content
           </a>
@@ -175,7 +175,7 @@ export default function App() {
             isCaseStudyOpen={Boolean(activeProject)}
           />
 
-          <main id="main-content">
+          <main id="main-content" className={resumeOpen ? 'no-print' : undefined}>
             <AnimatePresence mode="wait">
               {activeProject ? (
                 <CaseStudyView
