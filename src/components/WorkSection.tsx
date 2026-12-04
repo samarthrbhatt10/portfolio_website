@@ -26,7 +26,6 @@ import { filterProjects, type ProjectCategory } from '../utils/portfolioFilters'
 import { useCursor } from './CursorContext';
 import { MagneticButton } from './MagneticButton';
 import { EASE_EXPO, ScrollReveal } from './ScrollReveal';
-import { TransitOpsSchematic } from './TransitOpsSchematic';
 
 interface WorkSectionProps {
   onOpenCaseStudy: (slug: string) => void;
@@ -71,10 +70,18 @@ function ProjectMediaFrame({
         onMouseEnter={() => setCursor('VIEW CASE STUDY', 'accent')}
         onMouseLeave={resetCursor}
         aria-label={`Open full case study for ${project.name}`}
-        className="surface-dot-grid group block w-full rounded-2xl border border-[var(--border)] p-3 text-left transition-all duration-300 hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-elevated)]"
+        className="surface-dot-grid group flex aspect-[16/10] w-full flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-6 text-left transition-all duration-300 hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-elevated)]"
       >
-        <div className="transition-transform duration-300 group-hover:-translate-y-1">
-          <TransitOpsSchematic />
+        <span className="font-mono text-xs text-[var(--accent)]">
+          {project.index}. {project.year}
+        </span>
+        <div>
+          <p className="font-display text-2xl font-medium text-[var(--text-primary)]">
+            {project.name}
+          </p>
+          <p className="mt-2 font-mono text-xs text-[var(--text-secondary)]">
+            {project.proofMetric}
+          </p>
         </div>
       </button>
     );

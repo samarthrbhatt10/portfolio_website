@@ -13,7 +13,6 @@ import { FLAGSHIP_PROJECTS, type CaseStudyProject } from '../data/portfolioData'
 import { getAdjacentProjects } from '../utils/portfolioFilters';
 import { useCursor } from './CursorContext';
 import { EASE_EXPO } from './ScrollReveal';
-import { TransitOpsSchematic } from './TransitOpsSchematic';
 
 interface CaseStudyViewProps {
   project: CaseStudyProject;
@@ -282,9 +281,7 @@ export function CaseStudyView({
                 </div>
               )}
             </div>
-          ) : (
-            <TransitOpsSchematic />
-          )}
+          ) : null}
         </div>
       </section>
 
